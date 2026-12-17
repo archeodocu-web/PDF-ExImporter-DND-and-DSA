@@ -1,0 +1,71 @@
+{
+  "name": "Adriel",
+  "type": "character",
+  "img": "tokenizer/pc-images/adriel.Avatar.webp?1769049563712",
+  "system": {
+    "currency": { "pp": 0, "gp": 752, "ep": 0, "sp": 12, "cp": 12 },
+    "abilities": {
+      "str": { "value": 10, "proficient": 1 },
+      "dex": { "value": 10, "proficient": 0 },
+      "con": { "value": 14, "proficient": 1 },
+      "int": { "value": 19, "proficient": 0 },
+      "wis": { "value": 10, "proficient": 0 },
+      "cha": { "value": 10, "proficient": 0 }
+    },
+    "attributes": {
+      "hp": { "value": 60, "max": 60, "temp": 6 },
+      "ac": { "calc": "default", "flat": null, "formula": "" },
+      "movement": { "units": null, "hover": false },
+      "spellcasting": "cha",
+      "inspiration": true
+    },
+    "skills": {
+      "acr": { "ability": "dex", "value": 1 },
+      "ani": { "ability": "wis", "value": 0 },
+      "ath": { "ability": "str", "value": 1 },
+      "itm": { "ability": "cha", "value": 1 },
+      "inv": { "ability": "int", "value": 1 },
+      "prc": { "ability": "wis", "value": 1 }
+    },
+    "details": {
+      "xp": { "value": 6500 },
+      "race": "xXRfqk9FjTw4ANOJ",
+      "background": "e98M4mfcabxgyEUO",
+      "alignment": ""
+    }
+  },
+  "items": [
+    {
+      "_id": "0U2F8Xp0EmxpFGIm",
+      "name": "Fighter",
+      "type": "class",
+      "system": { "identifier": "fighter" }
+    },
+    {
+      "_id": "0W7HEYDA2GEYit2m",
+      "name": "Extra Attack",
+      "type": "feat",
+      "system": {
+        "identifier": "extra-attack",
+        "requirements": "Fighter 5",
+        "description": { "value": "You can attack twice instead of once whenever you take the Attack action on your turn." }
+      }
+    },
+    {
+      "_id": "79olZeucG59vfoDF",
+      "name": "Tactical Shift",
+      "type": "feat",
+      "system": {
+        "identifier": "tactical-shift",
+        "requirements": "Fighter 5",
+        "description": { "value": "When you activate Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks." }
+      }
+    }
+  ],
+  "effects": [],
+  "_stats": {
+    "coreVersion": "13.351",
+    "systemId": "dnd5e",
+    "systemVersion": "5.2.4"
+  }
+}

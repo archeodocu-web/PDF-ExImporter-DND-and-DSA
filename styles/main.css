@@ -1,0 +1,121 @@
+/* PDF Export Importer: scoped palettes; never recolor other Foundry windows.
+   Foundry V1 Dialog can have theme-light even when body is theme-dark. The
+   global user preference therefore wins for these two module dialogs. */
+:is(.app,.application,dialog):has(.pei-app), .pei-app {
+  --pei-bg: #f5f7fa;
+  --pei-panel: #ffffff;
+  --pei-input: #ffffff;
+  --pei-button: #e6ebf2;
+  --pei-hover: #d6e3f3;
+  --pei-selected: #dbeafe;
+  --pei-ink: #172033;
+  --pei-muted: #46536a;
+  --pei-line: #78869b;
+  --pei-accent: #1d4ed8;
+  --pei-primary: #1645a7;
+  --pei-primary-ink: #ffffff;
+  --pei-danger: #a51e26;
+  --pei-warning: #794700;
+  --pei-disabled: #dbe1e9;
+  color-scheme: light;
+}
+body:is(.theme-dark,.theme-stark,.stark,[data-theme="dark"],[data-theme="stark"]) :is(:is(.app,.application,dialog):has(.pei-app),.pei-app,.pei-bridge-host) {
+  --pei-bg: #252d39;
+  --pei-panel: #303b4b;
+  --pei-input: #202936;
+  --pei-button: #3e4c60;
+  --pei-hover: #4a5c75;
+  --pei-selected: #354e78;
+  --pei-ink: #f8fafc;
+  --pei-muted: #d4dfef;
+  --pei-line: #8293ac;
+  --pei-accent: #a9ccff;
+  --pei-primary: #a9ccff;
+  --pei-primary-ink: #132849;
+  --pei-danger: #ffb5bd;
+  --pei-warning: #ffe0a3;
+  --pei-disabled: #303b4b;
+  color-scheme: dark;
+}
+:is(.app,.application,dialog):has(.pei-app),
+:is(.app,.application,dialog):has(.pei-app) :is(.window-header,.window-content,.dialog-content,.dialog-buttons,.dialog-footer) {
+  background: var(--pei-bg) !important;
+  color: var(--pei-ink) !important;
+  border-color: var(--pei-line) !important;
+}
+:is(.app,.application,dialog):has(.pei-app) .window-header :is(h1,h2,h3,a,button,i) {color:var(--pei-ink)!important;text-shadow:none!important;}
+.pei-app {display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.45;min-width:0;}
+.pei-app {color:var(--pei-ink)!important;background:var(--pei-bg)!important;}
+.pei-app :is(h1,h2,h3,h4,label,strong,summary,p,span,pre,i) {color:var(--pei-ink);text-shadow:none;}
+.pei-app :is(.pei-intro,small,.pei-system-status,.pei-file-status,.pei-note,.pei-preview-meta,.pei-preview-meta span,.pei-preview-head span) {color:var(--pei-muted)!important;}
+.pei-intro {margin:0;}
+.pei-section {border:1px solid var(--pei-line);border-radius:8px;padding:12px;background:var(--pei-panel)!important;min-width:0;}
+.pei-section h3 {margin:0 0 10px;font-size:1.05rem;border-color:var(--pei-line);}
+.pei-system-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;}
+.pei-app button,
+:is(.app,.application,dialog):has(.pei-app) :is(.dialog-buttons,.dialog-footer) button {
+  color:var(--pei-ink)!important;background:var(--pei-button)!important;border:1px solid var(--pei-line)!important;
+  border-radius:6px;min-height:34px;padding:7px 10px;line-height:1.35;height:auto;white-space:normal;cursor:pointer;box-shadow:none;text-shadow:none;
+}
+.pei-app button:hover:not(:disabled),
+:is(.app,.application,dialog):has(.pei-app) :is(.dialog-buttons,.dialog-footer) button:hover:not(:disabled) {background:var(--pei-hover)!important;}
+.pei-app .pei-system-button {display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;padding:13px;min-width:0;overflow-wrap:anywhere;}
+.pei-system-button strong {font-size:1.15rem;}
+.pei-app .pei-system-button.is-selected {background:var(--pei-selected)!important;border-color:var(--pei-accent)!important;outline:2px solid var(--pei-accent);outline-offset:-2px;}
+.pei-app :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  background:var(--pei-input)!important;color:var(--pei-ink)!important;border:1px solid var(--pei-line)!important;
+  border-radius:5px;box-shadow:none;min-width:0;font:inherit;
+}
+.pei-app :is(input,textarea)::placeholder {color:var(--pei-muted)!important;opacity:1;}
+.pei-app select option {background:var(--pei-input)!important;color:var(--pei-ink)!important;}
+.pei-app input::file-selector-button {background:var(--pei-button);color:var(--pei-ink);border:1px solid var(--pei-line);border-radius:4px;padding:4px 8px;}
+.pei-app :is(input[type=checkbox],input[type=radio]) {accent-color:var(--pei-accent);}
+.pei-app :is(button,input,select,textarea,summary):focus-visible,
+:is(.app,.application,dialog):has(.pei-app) :is(.dialog-buttons,.dialog-footer) button:focus-visible {outline:2px solid var(--pei-accent)!important;outline-offset:2px;}
+.pei-system-status,.pei-file-status {margin-top:9px;font-size:.9rem;}
+.pei-app [hidden] {display:none!important;}
+.pei-world-import {display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.pei-world-import label {font-weight:600;}
+.pei-inline-row,.pei-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.pei-inline-row select {flex:1 1 160px;min-width:0;}
+.pei-drop {display:flex;min-height:94px;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--pei-line);border-radius:8px;padding:15px;text-align:center;cursor:pointer;background:var(--pei-input)!important;}
+.pei-drop:hover {background:var(--pei-hover)!important;}
+.pei-drop i {font-size:1.6rem;}
+.pei-app #pei-json-file {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+.pei-app .pei-drop:has(+ #pei-json-file:focus-visible) {outline:2px solid var(--pei-accent);outline-offset:2px;}
+.pei-paste {margin-top:12px;}
+.pei-app summary {cursor:pointer;font-weight:600;}
+.pei-app textarea {display:block;width:100%;margin:8px 0;font-family:monospace!important;font-size:13px!important;resize:vertical;min-height:70px;padding:8px;}
+.pei-actions {margin-top:10px;}
+.pei-actions button {flex:1 1 190px;}
+.pei-app button.pei-export {background:var(--pei-primary)!important;color:var(--pei-primary-ink)!important;font-weight:700;}
+.pei-app button.pei-export:hover:not(:disabled) {background:var(--pei-primary)!important;filter:brightness(.93);}
+.pei-app button.pei-export i {color:inherit!important;}
+.pei-app button:disabled {background:var(--pei-disabled)!important;color:var(--pei-muted)!important;opacity:1!important;cursor:not-allowed;}
+.pei-check {display:block;margin:7px 0;}
+.pei-note {margin:8px 0;font-size:.86rem;}
+.pei-app .pei-error {color:var(--pei-danger)!important;margin-top:8px;font-size:.9rem;}
+.pei-app .pei-warning {color:var(--pei-warning)!important;margin:7px 0 0;font-size:.86rem;}
+.pei-preview-area {margin-top:12px;padding:10px;border:1px solid var(--pei-line);border-radius:6px;background:var(--pei-input)!important;}
+.pei-preview-head {display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.pei-preview-head span {font-size:.8rem;}
+.pei-preview-meta {display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0;font-size:.8rem;}
+.pei-preview-area p {margin:6px 0 0;font-size:.88rem;}
+/* Keep full-width inputs inside the resizable dialog. */
+.pei-app, .pei-app * {box-sizing:border-box;}
+
+/* Separate V14 Import and Export tabs. */
+.pei-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.pei-app .pei-tabs button {font-size:1.04rem;font-weight:600;min-height:42px;}
+.pei-app .pei-tabs button[aria-selected="true"] {background:var(--pei-selected)!important;border-color:var(--pei-accent)!important;box-shadow:inset 0 -3px var(--pei-accent);}
+.pei-tab-panel {display:flex;flex-direction:column;gap:12px;min-width:0;}
+.pei-tab-panel .pei-section {display:flex;flex-direction:column;gap:8px;}
+.pei-tab-panel .pei-section h3 h3 {margin:0;}
+.pei-tab-panel p {margin:0;}
+.pei-tab-panel label label {font-weight:600;}
+.pei-app #pei-json-file,.pei-app #pei-pdf-file {position:static;width:100%;height:auto;opacity:1;pointer-events:auto;padding:5px;}
+.pei-app #pei-import-fields {max-height:250px;}
+:is(.application,dialog):has(.pei-app) .window-content {overflow-y:auto;min-height:0;}
+.pei-app details > summary {margin:8px 0;}
+.pei-app details > button {margin:6px 0;}
+.pei-app .pei-note[role="status"] {overflow-wrap:anywhere;}

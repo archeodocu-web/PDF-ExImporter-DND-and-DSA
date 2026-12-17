@@ -1,0 +1,89 @@
+{
+  "name": "Alrik Beispiel",
+  "type": "character",
+  "img": "",
+  "system": {
+    "characteristics": {
+      "mu": { "initial": 12, "species": 0, "advances": 2, "modifier": 0 },
+      "kl": { "initial": 11, "species": 0, "advances": 1, "modifier": 0 },
+      "in": { "initial": 13, "species": 0, "advances": 2, "modifier": 1 },
+      "ch": { "initial": 10, "species": 0, "advances": 0, "modifier": 0 },
+      "ff": { "initial": 11, "species": 0, "advances": 1, "modifier": 0 },
+      "ge": { "initial": 12, "species": 0, "advances": 2, "modifier": 0 },
+      "ko": { "initial": 13, "species": 0, "advances": 2, "modifier": 0 },
+      "kk": { "initial": 12, "species": 0, "advances": 1, "modifier": 0 }
+    },
+    "status": {
+      "wounds": { "current": 28, "max": 32, "value": 32 },
+      "temporaryLeP": { "value": 0, "max": 0 },
+      "astralenergy": { "current": 0, "max": 0, "value": 0 },
+      "karmaenergy": { "current": 0, "max": 0, "value": 0 },
+      "soulpower": { "value": 7 },
+      "toughness": { "value": 6 },
+      "dodge": { "value": 8 },
+      "speed": { "initial": 8, "value": 8 },
+      "initiative": { "value": 12, "current": 12, "die": "1d6" },
+      "fatePoints": { "value": 3, "current": 2 },
+      "size": { "value": "average" },
+      "regeneration": { "LePMod": 1, "LePTemp": 0, "AsPMod": 0, "AsPTemp": 0, "KaPMod": 0, "KaPTemp": 0 }
+    },
+    "details": {
+      "species": { "value": "Mensch" },
+      "culture": { "value": "Mittelreich" },
+      "career": { "value": "Krieger" },
+      "gender": { "value": "männlich" },
+      "age": { "value": "24" },
+      "height": { "value": "182 cm" },
+      "weight": { "value": "78 kg" },
+      "experience": { "total": 1250, "spent": 1100 },
+      "biography": { "value": "Ein Beispielcharakter zum Prüfen des Exports." }
+    }
+  },
+  "items": [
+    {
+      "name": "Selbstbeherrschung",
+      "type": "skill",
+      "system": {
+        "characteristic1": { "value": "mu" },
+        "characteristic2": { "value": "ko" },
+        "characteristic3": { "value": "ko" },
+        "talentValue": { "value": 8 }
+      }
+    },
+    {
+      "name": "Schwerter",
+      "type": "combatskill",
+      "system": {
+        "guidevalue": { "value": "mu" },
+        "talentValue": { "value": 12 },
+        "attack": { "value": 14 },
+        "parry": { "value": 13 }
+      }
+    },
+    {
+      "name": "Langschwert",
+      "type": "meleeweapon",
+      "system": {
+        "attack": { "value": 14 },
+        "parry": { "value": 13 },
+        "damage": { "value": "1W6+4" },
+        "reach": { "value": "mittel" }
+      }
+    },
+    {
+      "name": "Kettenhemd",
+      "type": "armor",
+      "system": {
+        "protection": { "value": 4 },
+        "encumbrance": { "value": 2 },
+        "weight": { "value": 12 }
+      }
+    },
+    {
+      "name": "Sonderfertigkeit: Finte",
+      "type": "specialability",
+      "system": { "description": { "value": "Ein taktisches Manöver." } }
+    }
+  ],
+  "_stats": { "systemId": "dsa5", "systemVersion": "6.x", "coreVersion": "13" }
+}
