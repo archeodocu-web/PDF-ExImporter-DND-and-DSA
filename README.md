@@ -75,7 +75,7 @@ Der Charakter wird in der aktuellen Spielwelt angelegt. Bestehende Charaktere bl
 - Fremde PDFs ohne eingebettete Foundry-Daten können nur teilweise importiert werden.
 - Nachträgliche Änderungen im PDF werden noch nicht vollständig in die Charakterdaten übernommen.
 - Eingescannte Charakterbögen werden nicht unterstützt.
-- Ein vollständiger Praxistest unter Foundry VTT 14 steht noch aus.
+
 
 ## **Verwendete Charakterbögen**
 
