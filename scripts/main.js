@@ -1,3 +1,4 @@
+import { importJSON, importPDF, actorForCreation, actorForJSON } from "./import-actor.js";
 import { exportDirectPDF, exportPDFBytes, readPDFFile, mapFields, detectSystem, download, safeName, saveMessage } from "./pdf-local.js";
 /* PDF Export Importer – Foundry VTT 14
  * Imports an explicitly selected D&D 5e or DSA5 Actor JSON and creates an editable A4 print view.
@@ -51,7 +52,7 @@ const DSA_TYPES = {
 if (typeof Hooks !== "undefined") {
   Hooks.once("init", () => game.keybindings.register(MODULE_ID,"open",{name:"PDF Export Importer öffnen",editable:[{key:"KeyP",modifiers:["CONTROL","SHIFT"]}],onDown:()=>{PDFExportImporter.open();return true;},restricted:false}));
   Hooks.once("ready", () => {
-    console.log(`${MODULE_ID} | Version ${game.modules.get(MODULE_ID)?.version ?? "0.6.3"} | Bereit`);
+    console.log(`${MODULE_ID} | Version ${game.modules.get(MODULE_ID)?.version ?? "0.6.4"} | Bereit`);
     const module = game.modules.get(MODULE_ID);
     if (module) module.api = { open: () => PDFExportImporter.open(), exportActor: exportWorldActor };
   });
@@ -103,11 +104,20 @@ if (typeof Hooks !== "undefined") {
     if (!globalThis.foundry?.applications?.api?.ApplicationV2 || !(app instanceof globalThis.foundry.applications.api.ApplicationV2)) addSheetButton(app, html);
   });
   Hooks.on("getActorContextOptions", (_html, entries) => {
-    entries.push({name:"PDF exportieren", icon:'<i class="fas fa-file-pdf"></i>', condition: el => Boolean(game.actors.get((el?.[0] ?? el)?.dataset?.documentId ?? (el?.[0] ?? el)?.dataset?.entryId)), callback: el => exportWorldActor(game.actors.get((el?.[0] ?? el)?.dataset?.documentId ?? (el?.[0] ?? el)?.dataset?.entryId))});
+    entries.push({label:"PDF exportieren", icon:'<i class="fas fa-file-pdf"></i>', condition: el => Boolean(game.actors.get((el?.[0] ?? el)?.dataset?.documentId ?? (el?.[0] ?? el)?.dataset?.entryId)), callback: el => exportWorldActor(game.actors.get((el?.[0] ?? el)?.dataset?.documentId ?? (el?.[0] ?? el)?.dataset?.entryId))});
   });
 }
 
-function actorData(actor) { const data=actor.toObject(false); data._stats={...data._stats,systemId:game.system.id}; data._peiPrepared=true; return data; }
+function actorData(actor) {
+  const data=actor.toObject(false);
+  data._stats={...data._stats,systemId:game.system.id};
+  data._peiPrepared=true;
+  // Keep the existing visual mapping; use the raw source for lossless PDF re-import.
+  const source=actor.toObject(true);
+  source._stats={...source._stats,systemId:game.system.id};
+  Object.defineProperty(data,"_peiSource",{value:source,enumerable:false});
+  return data;
+}
 function canExport(actor) { return actor && (game.user?.isGM || actor.isOwner !== false); }
 function exportWorldActor(actor) {
   const system = {dnd5e:"dnd",dsa5:"dsa"}[game.system.id];
@@ -146,7 +156,8 @@ class PDFExportImporter {
         <section class="pei-section" id="pei-import-result" hidden>
           <h3>Importierte Daten</h3><p id="pei-import-info"></p>
           <details id="pei-read-fields" hidden><summary>PDF-Formularwerte ansehen</summary><textarea id="pei-import-fields" rows="8" readonly></textarea></details>
-          <p class="pei-note">Die Daten stehen im Export-Tab als Quelle bereit. Es wird kein Foundry-Akteur automatisch angelegt oder überschrieben.</p>
+          <p class="pei-note" id="pei-import-note">Die Daten stehen im Export-Tab als Quelle bereit.</p>
+          <div class="pei-actions"><button type="button" id="pei-create-actor" hidden>Neuen Foundry-Akteur erstellen</button><button type="button" id="pei-save-import" hidden>Foundry-JSON sichern</button></div>
         </section>
         <p id="pei-import-status" class="pei-note" role="status"></p>
       </div>
@@ -156,7 +167,7 @@ class PDFExportImporter {
           <label for="pei-source">Quelle</label><select id="pei-source"><option value="world">Akteur aus der Foundry-Welt</option><option value="import" disabled>Importierter Charakter / PDF</option><option value="blank">Leere Originalvorlage</option></select>
           <div id="pei-world-source"><label for="pei-world-actor">Foundry-Akteur</label><select id="pei-world-actor"><option value="">– Akteur auswählen –</option>${worldOptions}</select></div>
           <label for="pei-export-system">Regelsystem</label><select id="pei-export-system"><option value="dnd">D&amp;D 5e</option><option value="dsa">DSA 5</option></select>
-          <p id="pei-export-info" class="pei-note"></p><button type="button" id="pei-save-import" hidden>Importierte Daten als JSON sichern</button>
+          <p id="pei-export-info" class="pei-note"></p>
         </section>
         <section class="pei-section">
           <h3>PDF-Ausgabe</h3>
@@ -182,7 +193,7 @@ class PDFExportImporter {
     if (!app || app.dataset.peiBound) return;
     app.dataset.peiBound = "true";
     const worldSystem = {dnd5e: "dnd", dsa5: "dsa"}[game.system.id];
-    const state = {imported: null, fieldsActive: false, busy: false, initialActor};
+    const state = {imported: null, fieldsActive: false, busy: false, created: false, initialActor};
     const status = (where, message, error = false) => {
       const element = $(`#pei-${where}-status`); element.textContent = message;
       element.classList.toggle("pei-error", error);
@@ -214,49 +225,80 @@ class PDFExportImporter {
       buttons.forEach(b => b.disabled = true);
       try { status(where, "Verarbeitung …"); await callback(); }
       catch (error) { status(where, error.message, true); }
-      finally { buttons.forEach(b => b.disabled = false); state.busy = false; refreshExport(); }
+      finally { buttons.forEach(b => b.disabled = false); state.busy = false; refreshImport(); refreshExport(); }
     };
     const resetFields = () => { state.fieldsActive = false; $("#pei-fields").value = ""; };
-    const acceptImport = (data) => {
-      state.imported = data;
-      $("#pei-import-result").hidden = false;
-      $("#pei-import-info").textContent = `${data.name} · ${data.system === "dsa" ? "DSA 5" : "D&D 5e"} · ${data.fields ? Object.keys(data.fields).length + " Formularfelder" : "Actor-JSON"}${data.fields && !data.actor ? " · kein eingebetteter Foundry-Akteur" : ""}`;
-      $("#pei-read-fields").hidden = !data.fields;
-      $("#pei-import-fields").value = data.fields ? JSON.stringify(data.fields, null, 2) : "";
-      $("#pei-source option[value=import]").disabled = false;
-      // Do not change the active tab or overwrite the user's selected world actor.
-      if ($("#pei-source").value === "import") { resetFields(); $("#pei-export-system").value=data.system; }
-      refreshExport();
+    const canCreateActor = () => {
+      const cls=globalThis.CONFIG?.Actor?.documentClass;
+      return typeof cls?.canUserCreate === "function" ? cls.canUserCreate(game.user) : Boolean(game.user?.isGM);
+    };
+    function refreshImport() {
+      const data=state.imported, button=$("#pei-create-actor");
+      const same=Boolean(data && data.system===worldSystem);
+      button.hidden=!data?.actor || !same || !canCreateActor();
+      button.disabled=state.busy || state.created;
+      $("#pei-save-import").hidden=!data?.actor;
+      button.textContent=state.created ? "Akteur erstellt" : "Neuen Foundry-Akteur erstellen";
+      if(!data) return;
+      const notes=["Zum Import in die Welt einen neuen Akteur erstellen. Vorhandene Akteure bleiben unverändert."];
+      if(data.partial) notes.push("PDF ohne eingebettete Foundry-Daten: Grundwerte und DSA-Talente werden übernommen. Weitere Formularwerte bleiben in den Akteur-Flags erhalten. Bitte den Akteur prüfen.");
+      else if(data.fields) notes.push("Eingebettete Foundry-Daten werden übernommen. Nachträgliche PDF-Feldänderungen werden nicht automatisch zurückgeschrieben.");
+      if(data.legacyPrepared) notes.push("Dieses ältere PDF kann unvollständige Foundry-Regeldaten enthalten. Für vollständige Daten die ursprüngliche Actor-JSON oder einen neuen PDF-Export verwenden.");
+      if(!same) notes.push("Akteure können nur im passenden Regelsystem erstellt werden.");
+      else if(!canCreateActor()) notes.push("Zum Erstellen werden die entsprechenden Foundry-Rechte benötigt.");
+      $("#pei-import-note").textContent=notes.join(" ");
+    }
+    const clearImport = () => {
+      state.wasImportSource=$("#pei-source").value==="import";
+      state.imported=null; state.created=false;
+      $("#pei-import-result").hidden=true;
+      $("#pei-source option[value=import]").disabled=true;
+      if($("#pei-source").value==="import") {$("#pei-source").value="world"; if(worldSystem) $("#pei-export-system").value=worldSystem; resetFields();}
+      refreshImport(); refreshExport();
+    };
+    const acceptImport = data => {
+      state.imported=data; state.created=false;
+      $("#pei-import-result").hidden=false;
+      $("#pei-import-info").textContent=`${data.name} · ${data.system==="dsa"?"DSA 5":"D&D 5e"} · ${data.fields?Object.keys(data.fields).length+" Formularfelder":"Actor-JSON"}`;
+      $("#pei-read-fields").hidden=!data.fields;
+      $("#pei-import-fields").value=data.fields?JSON.stringify(data.fields,null,2):"";
+      $("#pei-source option[value=import]").disabled=false;
+      if(state.wasImportSource){$("#pei-source").value="import"; resetFields(); $("#pei-export-system").value=data.system;}
+      refreshImport(); refreshExport();
     };
     const parseActor = raw => {
-      const parsed = JSON.parse(raw);
-      if (parsed?.fields && ["dnd", "dsa"].includes(parsed.system)) {
-        acceptImport({actor: parsed.actor || null, fields: parsed.fields, system: parsed.system, name: parsed.fields.Held_Name || parsed.fields.Charaktername_page1 || parsed.actor?.name || "Import"});
-        status("import", "Gesicherte PDF-Felder importiert."); return;
-      }
-      const actor = parsed?.actor?.system ? parsed.actor : parsed?.data?.system && !parsed.system ? parsed.data : parsed;
-      if (!actor || typeof actor !== "object" || Array.isArray(actor) || !actor.system || typeof actor.system !== "object" || (!actor.name && !actor._id)) throw new Error("Keine gültige Foundry-Actor-JSON.");
-      const system = detectSystem(actor) || $("#pei-import-system").value;
-      acceptImport({actor, system, name: actor.name || "Charakter", fields: null});
-      status("import", "JSON erfolgreich importiert.");
+      acceptImport(importJSON(raw,$("#pei-import-system").value));
+      status("import","JSON erfolgreich importiert.");
     };
-    $("#pei-read-json").onclick = run("import", async () => {
-      const file = $("#pei-json-file").files[0]; if (!file) throw new Error("Bitte zuerst eine JSON-Datei auswählen.");
+    $("#pei-read-json").onclick=run("import",async()=>{
+      clearImport();
+      const file=$("#pei-json-file").files[0]; if(!file)throw Error("Bitte zuerst eine JSON-Datei auswählen.");
       parseActor(await file.text());
     });
-    $("#pei-parse-paste").onclick = run("import", async () => parseActor($("#pei-json-text").value));
-    $("#pei-read-pdf").onclick = run("import", async () => {
-      const file = $("#pei-pdf-file").files[0]; if (!file) throw new Error("Bitte zuerst eine PDF-Datei auswählen.");
-      const result = await readPDFFile(file);
-      if (!result.system) throw new Error("Dieser PDF-Bogen wird nicht erkannt.");
-      acceptImport({...result, name: result.fields?.Held_Name || result.fields?.Charaktername_page1 || result.actor?.name || file.name});
-      status("import", "PDF erfolgreich eingelesen.");
+    $("#pei-parse-paste").onclick=run("import",async()=>{clearImport();parseActor($("#pei-json-text").value);});
+    $("#pei-read-pdf").onclick=run("import",async()=>{
+      clearImport();
+      const file=$("#pei-pdf-file").files[0];if(!file)throw Error("Bitte zuerst eine PDF-Datei auswählen.");
+      acceptImport(importPDF(await readPDFFile(file)));
+      status("import","PDF erfolgreich importiert.");
     });
-    $("#pei-save-import").onclick = run("export", async () => {
-      if (!state.imported) return;
-      const {actor, fields, system, name} = state.imported;
-      const result = await download(JSON.stringify({actor, fields, system}, null, 2), safeName(name) + "-import.json", "application/json");
-      status("export", saveMessage(result));
+    $("#pei-create-actor").onclick=run("import",async()=>{
+      const data=state.imported;
+      if(!data?.actor || state.created)throw Error("Kein neuer Akteur verfügbar.");
+      if(data.system!==worldSystem)throw Error("Das Regelsystem der Welt passt nicht zum Charakter.");
+      if(!canCreateActor())throw Error("Keine Berechtigung zum Erstellen von Akteuren.");
+      const cls=globalThis.CONFIG?.Actor?.documentClass;
+      if(typeof cls?.create!=="function")throw Error("Foundry-Akteur-API nicht verfügbar.");
+      const created=await cls.create(actorForCreation(data.actor,data.system),{keepEmbeddedIds:true,renderSheet:false});
+      if(!created)throw Error("Foundry hat keinen Akteur erstellt.");
+      state.created=true;
+      status("import",`Akteur „${created.name}“ erstellt.`);
+    });
+    $("#pei-save-import").onclick=run("import",async()=>{
+      if(!state.imported?.actor)throw Error("Keine Foundry-Charakterdaten zum Sichern vorhanden.");
+      const {actor,system,name}=state.imported;
+      const result=await download(JSON.stringify(actorForJSON(actor,system),null,2),safeName(name)+".json","application/json");
+      status("import",saveMessage(result));
     });
     const sourceActor = () => {
       const source = $("#pei-source").value;
@@ -275,7 +317,6 @@ class PDFExportImporter {
     function refreshExport() {
       const source = $("#pei-source").value;
       $("#pei-world-source").hidden = source !== "world";
-      $("#pei-save-import").hidden = source !== "import" || !state.imported;
       $("#pei-export-system").disabled = state.busy;
       const data = sourceActor();
       $("#pei-export-info").textContent = data ? `${data.actor.name || "Charakter"} · ${data.system === "dsa" ? "DSA 5" : "D&D 5e"}` : source === "world" && $("#pei-export-system").value !== worldSystem ? "Diese Welt enthält nur Charaktere ihres eigenen Regelsystems. Für das andere System bitte im Import-Tab eine passende PDF oder JSON einlesen und als Quelle auswählen." : source === "import" && state.imported && $("#pei-export-system").value !== state.imported.system ? "Das Regelsystem muss zum importierten Charakter passen." : "Bitte einen Charakter auswählen.";
@@ -313,7 +354,7 @@ class PDFExportImporter {
       if (!win) return status("export", "Ausgabefenster blockiert.", true);
       win.document.open(); win.document.write(buildPrintDocument(data.actor, {system: data.system, includeImage: $("#pei-images").checked, editable: $("#pei-editable").checked, fileName: "character.json"})); win.document.close();
     };
-    refreshExport();
+    refreshImport(); refreshExport();
   }
 }
 

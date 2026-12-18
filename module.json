@@ -2,7 +2,7 @@
   "id": "pdf-export-importer",
   "title": "PDF Export Importer",
   "description": "Eigenständiger Offline-PDF-Import und -Export für D&D 5e und DSA 5. Original-Charakterbögen, ohne externe Hilfsprogramme.",
-  "version": "0.6.3",
+  "version": "0.6.5",
   "authors": [
     {
       "name": "OpenAI"

@@ -18,7 +18,8 @@ with sync_playwright() as pw:
     page.evaluate('''example => {
       const actor={id:'sample',name:example.name,isOwner:true,toObject:()=>structuredClone(example)};const hooks={};window.testHooks=hooks;
       window.Hooks={once:(n,fn)=>hooks[n]=fn,on:()=>{}};
-      const mod={version:'0.6.3'}; window.game={system:{id:'dsa5'},user:{isGM:false},actors:{contents:[actor],get:id=>id==='sample'?actor:null},modules:{get:()=>mod},keybindings:{register:()=>{}}};
+      const mod={version:'0.6.5'}; window.game={system:{id:'dsa5'},user:{isGM:false},actors:{contents:[actor],get:id=>id==='sample'?actor:null},modules:{get:()=>mod},keybindings:{register:()=>{}}};
+      window.CONFIG={Actor:{documentClass:{canUserCreate:()=>true,create:async (data,options)=>{window.createdActor={data,options};return {name:data.name};}}}};
       window.ui={notifications:{error:m=>window.lastError=m,warn:m=>window.lastNotice=m,info:m=>window.lastNotice=m}};
       window.foundry={applications:{api:{DialogV2:{wait: config => {
         if (!(config.content instanceof HTMLDivElement) || config.content.attributes.length !== 0) throw new Error('config.content element must have no attributes');
@@ -28,7 +29,10 @@ with sync_playwright() as pw:
     }''',json.loads((root/'examples/example-dsa5-character-structure.json').read_text()))
     extension=(root/'scripts/mapping-v063.js').read_text().replace('export function extendMapping','function extendMapping')
     extension='const extendMapping=(()=>{'+extension+';return extendMapping;})();\n'
-    js=extension+'\n'.join(re.sub(r'^import .*?;\s*','', (root/'scripts'/name).read_text(),flags=re.M).replace('export {detectSystem,saveMessage};','').replace('export ','').replace('import.meta.url','"http://pei-test.invalid/scripts/pdf-local.js"') for name in ['pdf-engine.js','pdf-fields.js','save-file.js','pdf-local.js','main.js'])
+    def jsfile(name):
+        return re.sub(r'^import .*?;\s*','', (root/'scripts'/name).read_text(),flags=re.M).replace('export {detectSystem,saveMessage};','').replace('export ','').replace('import.meta.url','"http://pei-test.invalid/scripts/pdf-local.js"')
+    importer='const {importJSON,importPDF,actorForCreation,actorForJSON}=(()=>{'+jsfile('import-actor.js')+';return {importJSON,importPDF,actorForCreation,actorForJSON};})();'
+    js=extension+jsfile('pdf-engine.js')+'\n'+jsfile('pdf-fields.js')+'\n'+importer+'\n'+'\n'.join(jsfile(n) for n in ['save-file.js','pdf-local.js','main.js'])
     page.add_script_tag(content=js+'\ntestHooks.ready(); window.api=game.modules.get().api; api.open();')
     assert page.locator('#pei-panel-export').is_visible() and not page.locator('#pei-panel-import').is_visible()
     assert page.locator('#pei-export').is_disabled() and page.locator('#pei-export-system').is_enabled()
@@ -44,6 +48,7 @@ with sync_playwright() as pw:
     page.locator('#pei-tab-import').click(); assert not page.locator('#pei-export').is_visible(); assert page.locator('#pei-read-pdf').is_visible()
     page.locator('#pei-pdf-file').set_input_files(str(d.path()));page.locator('#pei-read-pdf').click();page.wait_for_function("document.querySelector('#pei-import-status').textContent.includes('erfolgreich')",timeout=30000)
     assert 'Formularfelder' in page.locator('#pei-import-info').inner_text();print('PDF import:',page.locator('#pei-import-info').inner_text())
+    assert page.locator('#pei-create-actor').is_visible(); page.locator('#pei-create-actor').click(); page.wait_for_function("document.querySelector('#pei-import-status').textContent.includes('erstellt')"); assert page.evaluate('window.createdActor.data.name')=='Alrik Beispiel'; assert page.locator('#pei-create-actor').is_disabled()
     page.locator('#pei-tab-export').click();page.locator('#pei-source').select_option('import');assert page.locator('#pei-export').is_enabled();assert not page.locator('#pei-read-pdf').is_visible()
     page.locator('#pei-tab-import').click();page.locator('#pei-json-file').set_input_files(str(root/'examples/example-dnd5e-adriel-foundry.json'));page.locator('#pei-read-json').click();page.wait_for_function("document.querySelector('#pei-import-status').textContent.includes('JSON erfolgreich')");page.locator('#pei-tab-export').click();assert page.locator('#pei-export-system').input_value()=='dnd'
     with page.expect_download(timeout=30000) as event:page.locator('#pei-export').click()
