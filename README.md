@@ -125,3 +125,6 @@ Die enthaltenen Charakterbögen wurden vom Nutzer bereitgestellt:
 - **DSA 5:** Thorsten Most, DSA5-Heldendokument V1.86b
 
 Die Urhebervermerke bleiben erhalten. Die Rechte zur Weiterverbreitung der Vorlagen wurden noch nicht geprüft und müssen vor einer Veröffentlichung separat geklärt werden.
+
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/b4765c73-67ba-4dc5-8d1e-6afe98919777" />
+
